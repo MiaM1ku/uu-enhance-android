@@ -8,6 +8,13 @@ UU远程（`com.netease.uuremote`）的本地会员能力解锁模块：LSPosed 
 - 源码：<https://github.com/MiaM1ku/uu-enhance-android>
 - 下载：<https://github.com/MiaM1ku/uu-enhance-android/releases/latest>
 
+> ⚠️ **仅供学习与研究用途**
+>
+> 本项目仅用于 Android 逆向、Xposed / libxposed 框架相关技术的学习、研究与本地测试，
+> 不得用于商业用途，也不得用于任何违反软件许可或服务条款的场景。
+> 请在下载后 24 小时内删除，使用产生的一切后果由使用者自行承担。
+
+
 - 框架：**libxposed API 102**（`io.github.libxposed:api:102.0.0`，compileOnly，不进包）
 - 包名 / Xposed-Modules-Repo 仓库名：`io.github.miam1ku.uuunlocker`
 - 产物：模块 APK（约 28 KB）+ 独立运行版 APK（LSPatch 集成模式，装完即用）
