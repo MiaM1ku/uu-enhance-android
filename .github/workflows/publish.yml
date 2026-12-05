@@ -189,6 +189,9 @@ jobs:
             exit 0
           fi
 
+          # XMR 要求「仓库描述 = 模块名」，有权限就顺手补上（失败不影响发布）
+          gh api -X PATCH "repos/$XMR_REPO" -f description="UU远程增强" >/dev/null 2>&1 || true
+
           # 幂等：同名 tag 已存在时先删掉再发
           if gh release view "$TAG" --repo "$XMR_REPO" >/dev/null 2>&1; then
             gh release delete "$TAG" --repo "$XMR_REPO" --yes --cleanup-tag
