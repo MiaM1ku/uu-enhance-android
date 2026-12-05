@@ -1,0 +1,118 @@
+# UU远程增强 · io.github.miam1ku.uuunlocker
+
+UU远程（`com.netease.uuremote`）的本地会员能力解锁模块：LSPosed 模块 + LSPatch 独立运行版，全部由 GitHub Actions 自动构建发布。
+
+- 框架：**libxposed API 102**（`io.github.libxposed:api:102.0.0`，compileOnly，不进包）
+- 包名 / Xposed-Modules-Repo 仓库名：`io.github.miam1ku.uuunlocker`
+- 产物：模块 APK（约 28 KB）+ 独立运行版 APK（LSPatch 集成模式，装完即用）
+
+## 产物
+
+| 文件 | 说明 |
+|---|---|
+| `io.github.miam1ku.uuunlocker-<code>-<ver>.apk` | LSPosed 模块本体，作用域已固定 `com.netease.uuremote` |
+| `uuyc-<官方版本>-enhanced-<模块版本>.apk` | 独立运行版：模块被 LSPatch 嵌进官方 APK，无需 root / LSPosed / LSPatch 管理器 |
+| `SHA256SUMS.txt` | 校验和 |
+
+## CI
+
+| Workflow | 触发 | 做的事 |
+|---|---|---|
+| [`Build`](.github/workflows/build.yml) | push / PR / 手动 | 编译模块 APK，上传 artifact |
+| [`Release`](.github/workflows/release.yml) | push tag / 手动 | 编译模块 → 下载官方 APK → LSPatch 打独立版 → 发本仓库 Release → 同步 Xposed-Modules-Repo |
+
+`Release` 的关键步骤：
+
+1. `./gradlew :app:assembleRelease`，版本号从 APK 元数据读，release tag 用 `VersionCode-VersionName`（对应 XMR 规则）。
+2. `curl` 官方 APK：`https://api.nrd.nie.163.com/api/v1/release/dl/2?channel=gwqd`（302 到 `uuyc_<版本>.apk`），并从 APK 里读真实版本号。
+3. 下载 [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch) 的 `lspatch-*-release.jar`（缓存），执行：
+   ```bash
+   java -jar lspatch.jar 官方.apk -m 模块.apk -o dist -f \
+        -l 0 -k keystore/uu.jks <storepass> <alias> <keypass>
+   ```
+   产出 `*-lspatched.apk`（集成模式，模块被写进 `assets/lspatch/modules/`）。
+4. 发布到本仓库 Release，并（可选）同步到 `Xposed-Modules-Repo/io.github.miam1ku.uuunlocker`。
+
+### 同步 Xposed-Modules-Repo
+
+XMR 的规则（[README](https://github.com/Xposed-Modules-Repo/.github/blob/main/profile/README.md)）：
+
+1. 仓库名必须是模块包名 → `Xposed-Modules-Repo/io.github.miam1ku.uuunlocker`
+2. 仓库描述非空，作为模块名
+3. 至少一个 release，且 tag 必须是 `VersionCode-VersionName`
+
+首次需要人工做一次：
+
+1. 打开 <https://modules.lsposed.org/submission> 用 GitHub 登录，提交包名 `io.github.miam1ku.uuunlocker`；
+2. bot 会创建 `Xposed-Modules-Repo/io.github.miam1ku.uuunlocker` 并给你权限，顺便把仓库描述填成「UU远程增强」；
+3. 在本仓库 Settings → Secrets 添加 `XMR_TOKEN`（PAT，`repo` 权限）；
+4. 重跑 `Release` workflow（或 push 新 tag），末尾的「同步到 Xposed-Modules-Repo」步骤会自动建同名 release 并上传模块 APK。
+
+未配置 `XMR_TOKEN` 或目标仓库不存在时，该步骤只写 step summary 提示并跳过，不会让构建失败。
+
+## 本地构建
+
+```bash
+./build.sh                      # = ./gradlew :app:assembleRelease
+```
+
+要求：JDK 17+（CI 用 21）、Android SDK（compileSdk 35 / build-tools 35.0.0），`local.properties` 里写 `sdk.dir=`。
+
+## 本地打独立版
+
+```bash
+# 需要 JDK 21（LSPatch CLI 的字节码版本是 65）
+export JAVA_HOME=/path/to/jdk-21
+curl -L -o /tmp/uuyc.apk "https://api.nrd.nie.163.com/api/v1/release/dl/2?channel=gwqd"
+scripts/patch-standalone.sh /tmp/uuyc.apk \
+  app/build/outputs/apk/release/app-release.apk dist
+```
+
+脚本会自动下载并缓存 `lspatch.jar` 到 `.cache/lspatch/`，签名参数读 `keystore.properties`。
+
+## 模块实现（结构特征识别，抗版本更新）
+
+原脚本是 BeanShell 反射改字段，这里重写成按「形状」定位的 Java 模块，混淆名变了也能自己重新解析：
+
+| 原脚本 hook | 本模块实现 | 判定特征 |
+|---|---|---|
+| 15 个权益单例改字段 `a/b/c/d` | 用 `(Long,Long,grant,…)` 构造器**自造会员实例**，造完自检 `validity(now)==true && grant==MEMBERSHIP`，顺序反了自动换序重建 | 构造器参数类型 |
+| `vb.v.e(J)`、`Z4.a.u(v)` | hook 基类 `(long)->boolean`、静态 `(权益)->boolean` | 参数/返回类型 |
+| `Zf.a.b0/k0/P`、`Y4.b.f` | hook 所有「参数含 `(权益项, long)` 相邻组合」且返回权益/集合的静态方法 | 参数类型组合 |
+| `y8.p.deserialize` + 字段伪造 | hook Userinfo 的 Kotlin mask 构造器，只 OR 上到期/会员类型/状态那几位 | 首参 int 的多参构造器 |
+| `Xe.k.D/G/C/u` | 探针自校准哪个 int 参数位是 memberType / 状态位，再 hook | 用等级/状态函数反查 |
+| `tb.b.f` 拦到期推送 | hook **全部** 单参 `PushMsg` 的方法（当前版本 20 个） | 参数类型 `com.remote.streamer.push.PushMsg` |
+| `s9.E0.N0/m0/O0` | hook 首参为会员等级枚举的静态 void 方法 | 参数类型 |
+
+抗更新要点：
+
+1. **DEX 直读类表**：自己解析 `classes*.dex` 的 `class_defs`，不依赖 `BaseDexClassLoader` 隐藏字段。
+2. **枚举靠常量名**：`FREE/MEMBERSHIP/LIMITED_FREE`、`screen_quality…`、`NONE/PERSONAL_VIP/GLOBAL_VIP`、`AVAILABLE/ACTIVE/ENDED`。
+3. **枚举访问走 `values()`**：万一 `ACC_ENUM` 被清掉，`getEnumConstants()` 失效而 `values()` 仍可用。
+4. **同版本缓存**：角色映射按 `versionCode` 缓存，首启扫描一次，之后 <50 ms。
+5. **非关键装饰可失败**：推广横幅隐藏只做定点 hint，不命中不影响主功能。
+
+## 目录
+
+```
+app/src/main/java/io/github/miam1ku/uuunlocker/
+  ModuleMain.java   libxposed 入口（XposedModule）
+  Engine.java       初始化：缓存 / 扫描 / 装 hook
+  DexClasses.java   DEX class_defs 解析
+  Discover.java     结构特征扫描 → 角色
+  World.java        角色 → 方法 / 构造器 / 参数位 + 校准
+  Craft.java        会员权益实例自造与自检
+  Hooks.java        全部 hook（拦截器链）
+  Enums / Roles / Cache / Refl / Xlog
+app/src/main/resources/META-INF/xposed/{java_init.list,module.prop,scope.list}
+scripts/patch-standalone.sh   LSPatch 打独立版
+scripts/fetch-lspatch.sh      下载并缓存 lspatch.jar
+scripts/release-notes.py      生成 Release 说明
+keystore/uu.jks               固定自签名 key（模块与独立版共用）
+```
+
+## 备注
+
+- 只改客户端展示与判定层；服务端权益和连接链路仍有服务端校验，能拿到的是客户端能力上限。
+- 独立版签名与官方不同，包名相同，不能与官方版同时安装；换签名（改 `keystore/uu.jks`）会导致必须卸载重装。
+- 若某版本结构大变，日志（过滤 `UUUnlock`）会打印哪一步角色没找齐，改 `Discover` 的特征即可。
