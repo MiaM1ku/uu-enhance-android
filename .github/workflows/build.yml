@@ -11,15 +11,15 @@ jobs:
     name: 编译模块 APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 准备 Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
 
       - name: 准备 JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -46,7 +46,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk \
              "dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: module-apk
           path: dist/*.apk
