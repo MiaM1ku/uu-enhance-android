@@ -1,4 +1,4 @@
-name: Publish
+name: Release
 
 # 触发方式：
 #   1) push 任意 tag
