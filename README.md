@@ -1,6 +1,12 @@
 # UU远程增强 · io.github.miam1ku.uuunlocker
 
+[![Build](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml/badge.svg)](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/MiaM1ku/uu-enhance-android?label=Release)](https://github.com/MiaM1ku/uu-enhance-android/releases/latest)
+
 UU远程（`com.netease.uuremote`）的本地会员能力解锁模块：LSPosed 模块 + LSPatch 独立运行版，全部由 GitHub Actions 自动构建发布。
+
+- 源码：<https://github.com/MiaM1ku/uu-enhance-android>
+- 下载：<https://github.com/MiaM1ku/uu-enhance-android/releases/latest>
 
 - 框架：**libxposed API 102**（`io.github.libxposed:api:102.0.0`，compileOnly，不进包）
 - 包名 / Xposed-Modules-Repo 仓库名：`io.github.miam1ku.uuunlocker`
@@ -19,7 +25,9 @@ UU远程（`com.netease.uuremote`）的本地会员能力解锁模块：LSPosed 
 | Workflow | 触发 | 做的事 |
 |---|---|---|
 | [`Build`](.github/workflows/build.yml) | push / PR / 手动 | 编译模块 APK，上传 artifact |
-| [`Release`](.github/workflows/release.yml) | push tag / 手动 | 编译模块 → 下载官方 APK → LSPatch 打独立版 → 发本仓库 Release → 同步 Xposed-Modules-Repo |
+| [`Release`](.github/workflows/publish.yml) | push tag / 手动 | 编译模块 → 下载官方 APK → LSPatch 打独立版 → 发本仓库 Release → 同步 Xposed-Modules-Repo |
+
+> 文件名是 `publish.yml`：早先叫 `release.yml` 时 GitHub 没有注册该 workflow（同名文件疑似被特殊处理），改名后恢复正常，显示名仍是 `Release`。
 
 `Release` 的关键步骤：
 
@@ -49,6 +57,18 @@ XMR 的规则（[README](https://github.com/Xposed-Modules-Repo/.github/blob/mai
 4. 重跑 `Release` workflow（或 push 新 tag），末尾的「同步到 Xposed-Modules-Repo」步骤会自动建同名 release 并上传模块 APK。
 
 未配置 `XMR_TOKEN` 或目标仓库不存在时，该步骤只写 step summary 提示并跳过，不会让构建失败。
+
+### 发新版本
+
+```bash
+# 手动触发（可覆盖模块版本号，会重发同名 tag 的 release）
+gh workflow run Release -f mod_version_code=2 -f mod_version_name=1.0.1
+# 或 push 任意 tag
+git tag -f 2-1.0.1 && git push -f origin 2-1.0.1
+```
+
+版本号来自 `app/build.gradle` 的 `modVersionCode` / `modVersionName`（可用 `-PmodVersionCode=…` 覆盖），
+release tag 由构建产物自动推成 `VersionCode-VersionName`，避免和 XMR 的校验打架。
 
 ## 本地构建
 
