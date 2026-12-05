@@ -192,15 +192,21 @@ jobs:
           # XMR 要求「仓库描述 = 模块名」，有权限就顺手补上（只有 admin 能改，失败不影响发布）
           gh api -X PATCH "repos/$XMR_REPO" -f description="UU远程增强" >/dev/null 2>&1 || true
 
-          # bot 建出来的仓库是空的，而 release 的 tag 必须落在一个 commit 上，
-          # 所以空仓库先补一个初始 README 提交（幂等：有 commit 就跳过）
-          if ! gh api "repos/$XMR_REPO/commits?per_page=1" >/dev/null 2>&1; then
-            echo "仓库为空，补初始 commit"
-            printf '# UU远程增强 (%s)\n\n本仓库由 https://github.com/%s 的 CI 自动发布 release，请勿直接修改。\n' \
-              "$XMR_REPO" "${{ github.repository }}" > xmr-bootstrap.md
+          # bot 建出来的仓库是空的，而 release 的 tag 必须落在一个 commit 上：
+          # 空仓库先用 docs/xmr-README.md 初始化，之后内容有变化就同步（README 单一来源）
+          remote_sha=$(gh api "repos/$XMR_REPO/contents/README.md" --jq '.sha' 2>/dev/null || true)
+          if [ -z "${remote_sha:-}" ]; then
+            echo "初始化 XMR 仓库 README（空仓库需要一次 commit，release tag 才有落点）"
             gh api -X PUT "repos/$XMR_REPO/contents/README.md" \
               -f message="chore: 初始化仓库（CI）" \
-              -f content="$(base64 -w0 xmr-bootstrap.md)" >/dev/null
+              -f content="$(base64 -w0 docs/xmr-README.md)" >/dev/null
+          elif ! diff -q <(gh api "repos/$XMR_REPO/contents/README.md" --jq .content | base64 -d) \
+                 docs/xmr-README.md >/dev/null 2>&1; then
+            echo "README 与 docs/xmr-README.md 不一致，同步"
+            gh api -X PUT "repos/$XMR_REPO/contents/README.md" \
+              -f message="docs: 同步 README（CI）" \
+              -f content="$(base64 -w0 docs/xmr-README.md)" \
+              -f sha="$remote_sha" >/dev/null
           fi
 
           # 幂等：同名 tag 已存在时先删掉再发
