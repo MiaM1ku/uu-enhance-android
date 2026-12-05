@@ -1,7 +1,20 @@
+<div align="center">
+
 # UU远程增强
 
-> UU远程（`com.netease.uuremote`）本地会员能力解锁模块 · 基于 **libxposed API 102**
->
+**UU远程（`com.netease.uuremote`）本地会员能力解锁 · 基于 libxposed API 102**
+
+[![Release](https://img.shields.io/github/v/release/MiaM1ku/uu-enhance-android?style=flat-square&logo=github&logoColor=FFFFFF&label=%E7%89%88%E6%9C%AC&labelColor=24292F&color=3B434E)](https://github.com/MiaM1ku/uu-enhance-android/releases/latest)
+[![下载量](https://img.shields.io/github/downloads/MiaM1ku/uu-enhance-android/total?style=flat-square&logo=github&logoColor=FFFFFF&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=24292F&color=3B434E)](https://github.com/MiaM1ku/uu-enhance-android/releases)
+[![构建状态](https://img.shields.io/github/actions/workflow/status/MiaM1ku/uu-enhance-android/build.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=%E6%9E%84%E5%BB%BA&labelColor=24292F)](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml)
+[![LINUX DO](https://img.shields.io/badge/LINUX%20DO-%E7%A4%BE%E5%8C%BA-3B434E?style=flat-square&labelColor=24292F)](https://linux.do)
+
+[![libxposed](https://img.shields.io/badge/libxposed-API%20102-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://github.com/libxposed/api)
+[![LSPatch](https://img.shields.io/badge/LSPatch-v1.2-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://github.com/JingMatrix/LSPatch)
+[![Android](https://img.shields.io/badge/Android-9%2B-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://developer.android.com)
+
+</div>
+
 > 源码 / Issues / 完整说明：<https://github.com/MiaM1ku/uu-enhance-android>
 
 > ⚠️ **仅供学习与研究用途**
@@ -59,3 +72,21 @@ UUUnlock 自检: screen_quality{end=4102444799,valid=true} ...
 - 本仓库（`Xposed-Modules-Repo/io.github.miam1ku.uuunlocker`）的 release 由源码仓库的 GitHub Actions
   自动同步（tag 规则 `VersionCode-VersionName`），请不要手动改 release 资产。
 - 独立版与官方版包名相同、签名不同，两者不能同时安装。
+
+## 参与贡献
+
+欢迎到源码仓库提交 Issue 和 Pull Request：<https://github.com/MiaM1ku/uu-enhance-android/issues>
+
+反馈时请附上：
+
+- LSPosed / LSPatch 日志里过滤 `UUUnlock` 的部分（能看到角色解析与 hook 数量）
+- 如果弹「当前客户端非官方版本」，附 `adb logcat | grep -i -E "unofficial|Signature|UUUnlock"` 的输出
+
+也欢迎在 [LINUX DO](https://linux.do) 社区交流使用心得、反馈问题。
+
+## 友情链接
+
+- [libxposed/api](https://github.com/libxposed/api) —— 现代 Xposed 模块 API
+- [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch) —— 免 root 的 Xposed 运行方案，独立版由它打包
+- [Xposed-Modules-Repo](https://github.com/Xposed-Modules-Repo) —— Xposed 模块仓库
+- [LINUX DO](https://linux.do) —— 技术交流社区

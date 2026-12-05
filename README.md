@@ -1,12 +1,27 @@
-# UU远程增强 · io.github.miam1ku.uuunlocker
+<div align="center">
 
-[![Build](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml/badge.svg)](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/MiaM1ku/uu-enhance-android?label=Release)](https://github.com/MiaM1ku/uu-enhance-android/releases/latest)
+# UU远程增强
+
+**UU远程（`com.netease.uuremote`）本地会员能力解锁 · LSPosed 模块 + LSPatch 独立运行版**
+
+[![Release](https://img.shields.io/github/v/release/MiaM1ku/uu-enhance-android?style=flat-square&logo=github&logoColor=FFFFFF&label=%E7%89%88%E6%9C%AC&labelColor=24292F&color=3B434E)](https://github.com/MiaM1ku/uu-enhance-android/releases/latest)
+[![下载量](https://img.shields.io/github/downloads/MiaM1ku/uu-enhance-android/total?style=flat-square&logo=github&logoColor=FFFFFF&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=24292F&color=3B434E)](https://github.com/MiaM1ku/uu-enhance-android/releases)
+[![构建状态](https://img.shields.io/github/actions/workflow/status/MiaM1ku/uu-enhance-android/build.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=%E6%9E%84%E5%BB%BA&labelColor=24292F)](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/build.yml)
+[![发布流水线](https://img.shields.io/github/actions/workflow/status/MiaM1ku/uu-enhance-android/publish.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=%E5%8F%91%E5%B8%83&labelColor=24292F)](https://github.com/MiaM1ku/uu-enhance-android/actions/workflows/publish.yml)
+[![LINUX DO](https://img.shields.io/badge/LINUX%20DO-%E7%A4%BE%E5%8C%BA-3B434E?style=flat-square&labelColor=24292F)](https://linux.do)
+
+[![libxposed](https://img.shields.io/badge/libxposed-API%20102-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://github.com/libxposed/api)
+[![LSPatch](https://img.shields.io/badge/LSPatch-v1.2-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://github.com/JingMatrix/LSPatch)
+[![Android](https://img.shields.io/badge/Android-9%2B-3B434E?style=flat-square&logo=android&logoColor=3DDC84&labelColor=24292F)](https://developer.android.com)
+[![Java](https://img.shields.io/badge/Java-17-3B434E?style=flat-square&logo=openjdk&logoColor=FFFFFF&labelColor=24292F)](https://openjdk.org)
+
+</div>
 
 UU远程（`com.netease.uuremote`）的本地会员能力解锁模块：LSPosed 模块 + LSPatch 独立运行版，全部由 GitHub Actions 自动构建发布。
 
 - 源码：<https://github.com/MiaM1ku/uu-enhance-android>
 - 下载：<https://github.com/MiaM1ku/uu-enhance-android/releases/latest>
+- 模块商店：<https://github.com/Xposed-Modules-Repo/io.github.miam1ku.uuunlocker>
 
 > ⚠️ **仅供学习与研究用途**
 >
@@ -168,6 +183,7 @@ app/src/main/java/io/github/miam1ku/uuunlocker/
   World.java        角色 → 方法 / 构造器 / 参数位 + 校准
   Craft.java        会员权益实例自造与自检
   Hooks.java        全部 hook（拦截器链）
+  SigSpoof.java     签名伪装兜底（读 lspatch config.json 的 originalSignature）
   Enums / Roles / Cache / Refl / Xlog
 app/src/main/resources/META-INF/xposed/{java_init.list,module.prop,scope.list}
 scripts/patch-standalone.sh   LSPatch 打独立版
@@ -175,6 +191,26 @@ scripts/fetch-lspatch.sh      下载并缓存 lspatch.jar
 scripts/release-notes.py      生成 Release 说明
 keystore/uu.jks               固定自签名 key（模块与独立版共用）
 ```
+
+## 参与贡献
+
+欢迎提交 Issue 和 Pull Request。
+
+- **结构特征没命中**：日志过滤 `UUUnlock`，把「枚举命中 / 权益基类 / 角色解析」几行贴出来，就能看出是哪一步的角色没找齐，
+  一般只需要在 `Discover` 里补一条形状判定。
+- **新版本适配**：`app/build.gradle` 改 `modVersionCode` / `modVersionName` 后跑一次 `Release`，
+  会同时产出模块 APK 和针对当次官方包的独立版 APK。
+- **签名检测绕过**：如果某个机型仍弹「当前客户端非官方版本」，请附上 `adb logcat | grep -i -E "unofficial|Signature|UUUnlock"` 的输出，
+  用来判断它走的是 `PackageManager` 之外的哪条路径（例如直接读 APK 字节）。
+
+也欢迎在 [LINUX DO](https://linux.do) 社区交流使用心得、反馈问题。
+
+## 友情链接
+
+- [libxposed/api](https://github.com/libxposed/api) —— 现代 Xposed 模块 API，本模块的编译期依赖
+- [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch) —— 免 root 的 Xposed 运行方案，独立版由它打包
+- [Xposed-Modules-Repo](https://github.com/Xposed-Modules-Repo) —— Xposed 模块仓库，本模块的商店同步目标
+- [LINUX DO](https://linux.do) —— 技术交流社区
 
 ## 备注
 
