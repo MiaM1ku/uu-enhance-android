@@ -1,0 +1,139 @@
+name: ProbeB
+
+# 触发方式：
+#   1) push 任意 tag
+#   2) 手动 workflow_dispatch（可覆盖模块版本号 / 原始 APK 地址 / XMR 目标仓库）
+on:
+  push:
+    tags: ['*']
+  workflow_dispatch:
+    inputs:
+      mod_version_code:
+        description: '模块 versionCode（留空用仓库默认值）'
+        required: false
+        default: ''
+      mod_version_name:
+        description: '模块 versionName（留空用仓库默认值）'
+        required: false
+        default: ''
+      apk_url:
+        description: '官方 APK 下载地址'
+        required: false
+        default: 'https://api.nrd.nie.163.com/api/v1/release/dl/2?channel=gwqd'
+      xmr_repo:
+        description: 'Xposed-Modules-Repo 仓库（owner/name）'
+        required: false
+        default: 'Xposed-Modules-Repo/io.github.miam1ku.uuunlocker'
+
+permissions:
+  contents: write
+
+env:
+  DEFAULT_APK_URL: 'https://api.nrd.nie.163.com/api/v1/release/dl/2?channel=gwqd'
+  LSPATCH_VERSION: 'v1.2'
+
+jobs:
+  build:
+    name: 编译 + 生成独立运行版
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.ver.outputs.code }}
+      name: ${{ steps.ver.outputs.name }}
+      tag: ${{ steps.ver.outputs.tag }}
+      app_name: ${{ steps.appver.outputs.name }}
+      app_code: ${{ steps.appver.outputs.code }}
+    steps:
+      - name: 缓存 LSPatch CLI
+        id: lspatch-cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/lspatch
+          key: lspatch-${{ env.LSPATCH_VERSION }}-${{ runner.os }}
+
+      - name: 生成独立运行版（嵌入模块）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk"
+          scripts/patch-standalone.sh work/uuyc.apk \
+            "dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk" \
+            dist
+          PATCHED=$(ls dist/*-lspatched.apk | head -1)
+          mv "$PATCHED" "dist/uuyc-${{ steps.appver.outputs.name }}-enhanced-${{ steps.ver.outputs.name }}.apk"
+          ls -l dist
+          sha256sum dist/*.apk | tee dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apks
+          path: dist/*
+          if-no-files-found: error
+
+      - name: 生成 Release 说明
+        id: notes
+        env:
+          APP_NAME: ${{ steps.appver.outputs.name }}
+          APP_CODE: ${{ steps.appver.outputs.code }}
+        run: |
+          python3 scripts/release-notes.py \
+            --metadata app/build/outputs/apk/release/output-metadata.json \
+            --out dist/RELEASE_NOTES.md
+
+      - name: 发布到本仓库 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ${{ steps.ver.outputs.tag }}
+          body_path: dist/RELEASE_NOTES.md
+          files: |
+            dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk
+            dist/uuyc-${{ steps.appver.outputs.name }}-enhanced-${{ steps.ver.outputs.name }}.apk
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+
+      - name: 同步到 Xposed-Modules-Repo
+        env:
+          XMR_TOKEN: ${{ secrets.XMR_TOKEN }}
+          XMR_REPO: ${{ inputs.xmr_repo || 'Xposed-Modules-Repo/io.github.miam1ku.uuunlocker' }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          MODULE_APK="dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk"
+
+          {
+            echo "### Xposed-Modules-Repo 同步"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -z "${XMR_TOKEN:-}" ]; then
+            {
+              echo "跳过：未配置 \`XMR_TOKEN\` secret。"
+              echo ""
+              echo "1. 先去 https://modules.lsposed.org/submission 提交本模块（包名 \`io.github.miam1ku.uuunlocker\`）；"
+              echo "2. 等 bot 建好 \`$XMR_REPO\` 并把仓库权限给你；"
+              echo "3. 在仓库 Settings → Secrets 里加 \`XMR_TOKEN\`（PAT，含 repo 权限），重新跑本 workflow。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          export GH_TOKEN="$XMR_TOKEN"
+          if ! gh api "repos/$XMR_REPO" >/dev/null 2>&1; then
+            {
+              echo "跳过：\`$XMR_REPO\` 还不存在。"
+              echo ""
+              echo "请先到 https://modules.lsposed.org/submission 提交，bot 建库后重跑本 workflow。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # 幂等：同名 tag 已存在时先删掉再发
+          if gh release view "$TAG" --repo "$XMR_REPO" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$XMR_REPO" --yes --cleanup-tag
+          fi
+
+          gh release create "$TAG" "$MODULE_APK" \
+            --repo "$XMR_REPO" \
+            --title "$TAG" \
+            --notes "见 https://github.com/${{ github.repository }}/releases/tag/$TAG"
+
+          echo "已发布：https://github.com/$XMR_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
