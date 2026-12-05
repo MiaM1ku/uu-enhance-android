@@ -119,6 +119,9 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk"
+          # -l 2：在 PackageManager 层把签名伪装成官方签名。
+          # UU远程 会比对 apk_signatures（SHA-256），-l 0 必定弹「当前客户端非官方版本」
+          export SIG_BYPASS_LV=2
           scripts/patch-standalone.sh work/uuyc.apk \
             "dist/io.github.miam1ku.uuunlocker-${{ steps.ver.outputs.code }}-${{ steps.ver.outputs.name }}.apk" \
             dist

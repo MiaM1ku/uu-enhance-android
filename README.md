@@ -108,6 +108,33 @@ scripts/patch-standalone.sh /tmp/uuyc.apk \
 
 脚本会自动下载并缓存 `lspatch.jar` 到 `.cache/lspatch/`，签名参数读 `keystore.properties`。
 
+## 为什么独立版必须开签名伪装（`-l 2`）
+
+UU远程 4.50.0 启动时会做一次「官方客户端」校验：
+
+1. 从服务器配置取 `apk_signatures`（官方签名的 SHA-256 十六进制列表）；
+2. `PackageManager.getPackageInfo(pkg, GET_SIGNING_CERTIFICATES)` 拿本机签名；
+3. 逐个 `SHA-256` 比对，全部不匹配就弹资源 `string/security_unofficial_client`
+   ——「当前客户端非官方版本，请前往官网下载」，然后跳官网。
+
+反编译定位：`Ba.p.invokeSuspend` 的 `case 6`（协程 switch 表）里做这件事，最后
+`List.isEmpty() || anyMatch` 决定返回 true/false。
+
+所以独立版**必须**用 LSPatch 的签名伪装：
+
+```bash
+java -jar lspatch.jar 官方.apk -m 模块.apk -o dist -f -l 2 -k keystore/uu.jks ...
+#                                                            ^^^ 关键
+```
+
+`-l 2` = `pm + openat`，会在 `PackageManager` 层把签名换回官方签名（`originalSignature` 写进
+`assets/lspatch/config.json`）。`-l 0`（默认）会让应用直接看到我们的自签名，必然命中检测。
+
+模块侧还有一层兜底 `SigSpoof`：自己从 APK 的 `assets/lspatch/config.json` 读出
+`originalSignature`，hook `ApplicationPackageManager.getPackageInfo` 的所有重载替换签名，
+所以即使某个 LSPatch 版本 `-l 2` 没覆盖到某条调用路径也不会弹。LSPosed 模式下没有
+config.json，这个类直接跳过、零副作用。
+
 ## 模块实现（结构特征识别，抗版本更新）
 
 原脚本是 BeanShell 反射改字段，这里重写成按「形状」定位的 Java 模块，混淆名变了也能自己重新解析：

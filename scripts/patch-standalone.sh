@@ -4,7 +4,7 @@
 # 用法： scripts/patch-standalone.sh <原始 APK> <模块 APK> [输出目录]
 # 环境变量：
 #   LSPATCH_JAR     已有的 lspatch.jar 路径（不填则自动下载）
-#   SIG_BYPASS_LV   签名绕过等级，默认 0（应用未做签名自校验）
+#   SIG_BYPASS_LV   签名绕过等级，默认 2（UU远程 会校验 apk_signatures，0 会弹「非官方版本」）
 #   KEYSTORE / KS_PASS / KS_ALIAS / KEY_PASS  默认读 keystore.properties
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,7 +44,7 @@ java -jar "$LSPATCH_JAR" "$ORIGIN_APK" \
   -m "$MODULE_APK" \
   -o "$OUT_DIR" \
   -f \
-  -l "${SIG_BYPASS_LV:-0}" \
+  -l "${SIG_BYPASS_LV:-2}" \
   -k "$KEYSTORE" "$KS_PASS" "$KS_ALIAS" "$KEY_PASS"
 
 patched=$(find "$OUT_DIR" -maxdepth 1 -name '*-lspatched.apk' -print -quit)

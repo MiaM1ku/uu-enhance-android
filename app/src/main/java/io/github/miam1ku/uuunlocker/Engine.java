@@ -43,6 +43,11 @@ final class Engine {
 
     private static void run(XposedModule mod, ClassLoader cl, ApplicationInfo ai) {
         long t0 = System.currentTimeMillis();
+        // 签名伪装最先装：应用的「非官方客户端」检测在启动早期就可能触发，
+        // 且它不依赖会员解析结果，扫描失败也要生效
+        SigSpoof.install(mod, cl, ai == null ? null : ai.sourceDir,
+                Engine.TARGET);
+
         Context ctx = currentApplication();
         if (ctx == null) {
             // 等 Application 出现：有了 Context 才能读同版本缓存，避免每次启动都全量扫描
