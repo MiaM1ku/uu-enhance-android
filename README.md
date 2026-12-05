@@ -58,6 +58,17 @@ XMR 的规则（[README](https://github.com/Xposed-Modules-Repo/.github/blob/mai
 
 未配置 `XMR_TOKEN` 或目标仓库不存在时，该步骤只写 step summary 提示并跳过，不会让构建失败。
 
+同步步骤里踩过的两个坑，已写进 workflow：
+
+- **bot 建的仓库是空的**，而 release 的 tag 必须落在一个 commit 上，直接建 release 会 422 `Repository is empty`。
+  所以 CI 会先检查 `repos/<repo>/commits`，空仓库就补一个初始 `README.md` 提交再发 release。
+- **仓库描述**（XMR 用它当模块名）只能在有权限时 PATCH，空仓库阶段会 404；补完 commit 后再 PATCH 就成功了，
+  现在 `Xposed-Modules-Repo/io.github.miam1ku.uuunlocker` 的描述是「UU远程本地会员能力解锁模块」。
+
+已核验：`Xposed-Modules-Repo/io.github.miam1ku.uuunlocker` 的 `1-1.0.0` release 由 CI 创建，资产是
+`io.github.miam1ku.uuunlocker-1-1.0.0.apk`；modules.lsposed.org 的模块页要等 bot 下一轮抓取。
+
+
 ### 发新版本
 
 ```bash
